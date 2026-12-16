@@ -11,25 +11,24 @@ reconfig() {
 	done
 	shift "$((OPTIND - 1))"
 	if (($# != 3)); then
-		log e 'usage: reconfig [-d delim] [-x replace|append|abort] [-p] key value file'
+		log e 'Insufficient arguments.'
 		return 1
 	fi
 	key=${1} value=${2} file=${3}
 	if [[ ! ${exception} =~ ^('replace'|'append'|'abort')$ ]]; then
-		log e "${exception@Q} is not a valid value for -x."
-		log i 'valid values for -x are: "replace", "append", or "abort".'
+		log e "invalid -x argument ${exception@Q}"
 		return 1
 	fi
-	if [[ -d ${file} ]]; then
-		log e "cannot write to a directory: ${file@Q}"
-		return 3
-	elif [[ ! -f ${file} ]]; then
+	if [[ ! -e ${file} ]]; then
 		if ((create_nonexistent)); then
 			{ [[ ${file} != */* ]] || mkdir -p -- "${file%/*}/"; } && : >>"${file}" || return 3
 		else
-			log e "${file@Q} doesn't exist."
+			log e "${file@Q}: No such file or directory."
 			return 3
 		fi
+	elif [[ ! -f ${file} ]]; then
+		log e "${file@Q}: Is a directory."
+		return 3
 	fi
 	mapfile -t lines <"${file}" || return 3
 	for i in "${!lines[@]}"; do
@@ -39,7 +38,7 @@ reconfig() {
 		found=1
 		case ${exception} in
 			abort)
-				log e "operation aborted: ${key@Q} is already defined in ${file@Q}."
+				log e "aborted: ${key@Q} is already defined in ${file@Q}."
 				return 2
 				;;
 			append)
