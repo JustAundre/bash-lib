@@ -7,6 +7,7 @@ getcap-parse() {
 		buf+="${buf:+$'\n'}${line}"
 		if [[ -e ${buf% *} && -e ${buf} ]]; then
 			getcap-parse < <(getcap "${buf}" "${buf% *}")
+			buf=''
 		elif [[ -e ${buf% *} ]]; then
 			printf '%s\0' "${buf% *}" "${buf##* }"
 			buf=''
