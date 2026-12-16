@@ -23,7 +23,7 @@ ufpm() {
 				result="$(pkg which -q -- "${path}")"
 				;;
 			esac
-			[[ -n ${result} ]] && printf '%s%0' "${result}"
+			printf '%s\0' "${result}"
 		done
 		;;
 	*)
