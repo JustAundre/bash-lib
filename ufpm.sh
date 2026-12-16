@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
 ufpm() {
 	local command="${1}"
+	shift
 	case "${command}" in
 	'query-owner')
-		local -n __pkg_owner_out_var="${1:-pkg}"
-		shift
-		local wip_result path='' paths=("${@}")
+		local path='' paths=("${@}") wip_result=''
 		for path in "${paths[@]}"; do
 			case "${pkg_backend}" in
 			'apt-get')
-				wip_result="$(dpkg -S -- "${path}")"
-				[[ -z ${wip_result} && ${path:0:5} == '/usr/' ]] &&
-					wip_result="$(dpkg -S -- "${path#'/usr'}")"
-				__pkg_owner_out_var+=("${wip_result%%[:,]*}")
+				result="$(dpkg -S -- "${path}")"
+				[[ -z ${result} && ${path:0:5} == '/usr/' ]] &&
+					result="$(dpkg -S -- "${path#'/usr'}")"
+					result="${wip_result%%[:,]*}"
 				;;
 			'dnf'|'yum')
-				__pkg_owner_out_var+=("$(rpm -qf --qf '%{NAME}\n' -- "${path}")")
+				result="$(rpm -qf --qf '%{NAME}\n' -- "${path}")"
 				;;
 			'pacman')
-				__pkg_owner_out_var+=("$(pacman -Qoq -- "${path}")")
+				result="$(pacman -Q -o -q -- "${path}")"
 				;;
 			'pkg')
-				__pkg_owner_out_var+=("$(pkg which -q -- "${path}")")
+				result="$(pkg which -q -- "${path}")"
 				;;
 			esac
+			[[ -n ${result} ]] && printf '%s%0' "${result}"
 		done
 		;;
 	*)
