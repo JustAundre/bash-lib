@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+
+
+
+
+
 #
 # Versioned git pre-commit hook, installed via hooks/install.sh
 # (git config core.hooksPath hooks).
