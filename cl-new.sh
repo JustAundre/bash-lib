@@ -135,7 +135,7 @@ cl-new() {
 	local ui selection offset=0 current_index=0 multi=0 optional=0 entries=() selections=() PS2="${PS2:-\"Pick a card any card!\"}" i='' sel='' exit_code=''
 	exec {ui}>&2
 	while ((${#} > 0)); do
-	  	case "${1}" in
+		case "${1}" in
 		--multi)
 			multi=1
 			shift
