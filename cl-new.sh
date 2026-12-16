@@ -133,7 +133,7 @@ _cl_new_read_input() {
 cl-new() {
 	# Grab args
 	local ui selection offset=0 current_index=0 multi=0 optional=0 entries=() selections=() PS2="${PS2:-\"Pick a card any card!\"}" i='' sel='' exit_code=''
-	exec {ui}>&2
+	[[ -n ${__cl_new_ui_fd} && -e /dev/fd/${__cl_new_ui_fd} ]] || exec {__cl_new_ui_fd}>&2
 	while ((${#} > 0)); do
 		case "${1}" in
 		--multi)
@@ -180,7 +180,7 @@ cl-new() {
 		return 1
 	fi
 	((optional)) || PS2="* ${PS2}"
-	clear -x >&"${ui}"
+	clear -x >&"${__cl_new_ui_fd}"
 	#
 	# Main loop
 	{
@@ -194,7 +194,7 @@ cl-new() {
 			fi
 		done
 		printf '\033[H\033[J'
-	} >&"${ui}"
+	} >&"${__cl_new_ui_fd}"
 	#
 	# Error on no response. Validate selections and return null-delimited selections.
 	[[ "${#selections[@]}" == 0 ]] && return 0
@@ -208,3 +208,4 @@ cl-new() {
 	fi
 }
 export -f _cl_new_render_ui _cl_new_read_input cl-new
+export __cl_new_ui_fd
