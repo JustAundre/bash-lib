@@ -16,6 +16,6 @@ compdom() {
 	repo_url="${repo_url#www.}"
 	#
 	# If URL to compare exists and matches right-to-left, return success.
-	[[ -n "${repo_url}" && "${repo_url}" =~ ^(.+\."${official_url}"|"${official_url}")$ ]]
+	[[ -n ${repo_url} && "${repo_url}" =~ ^(.+\."${official_url}"|"${official_url}")$ ]]
 }
 export -f compdom
