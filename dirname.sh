@@ -7,7 +7,7 @@ dirname() {
 	local dir="${path%/*}"
 	if [[ ${dir} == "${path}" ]]; then
 		echo '.'
-	elif [[ -z "${dir}" ]]; then
+	elif [[ -z ${dir} ]]; then
 		echo '/'
 	else
 		echo "${dir}"
