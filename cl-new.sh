@@ -72,10 +72,9 @@ _cl_new_render_ui() {
 # Handle keyboard input
 _cl_new_read_input() {
 	local key key2 IFS=''
-	trap 'return 130' SIGINT
-	read -r -s -n 1 key || return 130
+	read -r -s -n 1 key || return 3
 	if [[ ${key} == $'\E' ]]; then
-		read -r -s -n 2 key2 || return 130
+		read -r -s -n 2 key2 || return 3
 		key+="${key2}"
 	fi
 	case "${key}" in
@@ -131,9 +130,15 @@ _cl_new_read_input() {
 }
 
 cl-new() {
+	[[ -n ${__cl_new_ui_fd} && -e /dev/fd/${__cl_new_ui_fd} ]] || exec {__cl_new_ui_fd}>&2
+	_cl_new_menu "$@"
+}
+
+_cl_new_menu() (
+	# Keep the menu interrupt handler out of the calling shell.
+	trap 'exit 130' SIGINT
 	# Grab args
 	local ui selection offset=0 current_index=0 multi=0 optional=0 entries=() selections=() PS2="${PS2:-\"Pick a card any card!\"}" i='' sel='' exit_code=''
-	[[ -n ${__cl_new_ui_fd} && -e /dev/fd/${__cl_new_ui_fd} ]] || exec {__cl_new_ui_fd}>&2
 	while ((${#} > 0)); do
 		case "${1}" in
 		--multi)
@@ -187,8 +192,8 @@ cl-new() {
 		_cl_new_render_ui
 		until _cl_new_read_input; do
 			exit_code="${?}"
-			if ((exit_code == 130)); then
-				return 130
+			if ((exit_code == 3)); then
+				return 1
 			elif ((exit_code != 2)); then
 				_cl_new_render_ui
 			fi
@@ -206,6 +211,6 @@ cl-new() {
 	else
 		printf '%s' "${entries["${selections[0]}"]}"
 	fi
-}
-export -f _cl_new_render_ui _cl_new_read_input cl-new
+)
+export -f _cl_new_render_ui _cl_new_read_input _cl_new_menu cl-new
 export __cl_new_ui_fd

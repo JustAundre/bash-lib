@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 reconfig() {
-	local OPTIND=1 opt delimiter=' ' exception='abort' create_nonexistent=0 key value file lines=() found=0 i stripped
+	local OPTIND=1 opt delimiter=' ' default_delimiter=1 exception='abort' create_nonexistent=0 key value file lines=() found=0 i stripped
 	while getopts 'd:x:p' opt; do
 		case ${opt} in
-		d) delimiter="${OPTARG}" ;;
+		d)
+			delimiter="${OPTARG}"
+			default_delimiter=0
+			;;
 		x) exception="${OPTARG}" ;;
 		p) create_nonexistent=1 ;;
 		*) return 1 ;;
@@ -30,11 +33,15 @@ reconfig() {
 		log e "${file@Q}: Is a directory."
 		return 3
 	fi
-	mapfile -t lines <"${file}" || return 3
+	mapfile lines <"${file}" || return 3
 	for i in "${!lines[@]}"; do
-		# Strip leading whitespace, then match key+delimiter as a literal prefix
+		# Match spaces or tabs by default. Explicit delimiters remain literal.
 		stripped=${lines[i]#"${lines[i]%%[![:space:]]*}"}
-		[[ ${stripped} == "${key}${delimiter}"* ]] || continue
+		if ((default_delimiter)); then
+			[[ ${stripped} == "${key}"[[:blank:]]* ]] || continue
+		else
+			[[ ${stripped} == "${key}${delimiter}"* ]] || continue
+		fi
 		found=1
 		case ${exception} in
 			abort)
@@ -45,16 +52,17 @@ reconfig() {
 				break
 				;;
 			replace)
-				lines[i]=${key}${delimiter}${value}
+				lines[i]="${key}${delimiter}${value}"$'\n'
 				;;
 		esac
 	done
 	if ((found)) && [[ ${exception} == 'replace' ]]; then
-		for i in "${!lines[@]}"; do
-			echo "${lines[i]}"
-		done >"${file}" || return 3
+		printf '%s' "${lines[@]}" >"${file}" || return 3
 	else
-		echo "${key}${delimiter}${value}" >>"${file}" || return 3
+		if ((${#lines[@]})) && [[ ${lines[-1]} != *$'\n' ]]; then
+			printf '\n' >>"${file}" || return 3
+		fi
+		printf '%s\n' "${key}${delimiter}${value}" >>"${file}" || return 3
 	fi
 }
 export -f reconfig

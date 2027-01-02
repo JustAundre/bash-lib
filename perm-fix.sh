@@ -27,11 +27,12 @@ perm-fix() {
 		s)
 			no_args_success=1
 			;;
+		*) return 1 ;;
 		esac
 	done
 	shift "$((OPTIND - 1))"
 	#
-	# Collect paths from the arguments, then append any NUL-delimited paths piped in via stdin.
+	# Read NUL-delimited paths from stdin only when no paths were supplied.
 	# Empty entries (i.e. from a trailing or doubled delimiter) are ignored.
 	paths=("${@}")
 	if ((!${#paths[@]})) && [[ ! -t 0 ]]; then
@@ -39,6 +40,11 @@ perm-fix() {
 		for stdin_path in "${stdin_paths[@]}"; do
 			[[ -n ${stdin_path} ]] && paths+=("${stdin_path}")
 		done
+	fi
+	#
+	# -s only permits an empty input, not a list of rejected paths.
+	if ((${#paths[@]})); then
+		no_args_success=0
 	fi
 	#
 	# Iterate over every path

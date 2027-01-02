@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 basename() {
+	[[ ${1:-} != -- ]] || shift
+	(($#)) || return 1
 	local path="${1}"
-	local suffix="${2}"
+	local suffix="${2:-}"
 	while [[ ${path} == *'/' && ${path} != '/' ]]; do
 		path="${path%/}"
 	done
@@ -9,6 +11,7 @@ basename() {
 	if [[ -n ${suffix} && ${name} == *"${suffix}" && ${name} != "${suffix}" ]]; then
 		name="${name%"${suffix}"}"
 	fi
-	echo "${name:-/}"
+	[[ ${path} != / ]] || name=/
+	printf '%s\n' "${name}"
 }
 export -f basename

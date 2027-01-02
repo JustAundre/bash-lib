@@ -42,7 +42,7 @@ done
 for file in "${files[@]}"; do
 	if ! bash -n "${file}"; then
 		echo "E: ${file@Q}: syntax error." >&2
-		((failures++))
+		((failures += 1))
 	fi
 done
 
@@ -55,10 +55,14 @@ for file in "${files[@]}"; do
 		mkdir -p "$(dirname "${tmp}/${file}")"
 		cp -a "${file}" "${tmp}/${file}"
 		perl -0777 -p -i -e 's/\n*#\n# (.+)\n#\n/\n\n\n\n\n\n#\n# $1\n#\n/g' "${file}"
-		diff -d "${tmp}/${file}" "${file}"
-		exit_status="${?}"
-		[[ "${exit_status}" -eq 1 ]] &&
+		exit_status=0
+		diff -d "${tmp}/${file}" "${file}" || exit_status=$?
+		if ((exit_status == 1)); then
+			git add -- "${file}"
 			echo "i: ${file@Q}: Fixed ${flags} instances of improperly spaced headers."
+		elif ((exit_status > 1)); then
+			exit "${exit_status}"
+		fi
 	elif [[ ${flags} -gt 0 ]]; then
 		((failures += flags))
 			echo "W: ${file@Q}: Found ${flags} instances of improperly spaced headers." >&2
@@ -75,7 +79,7 @@ for file in "${files[@]}"; do
 			echo "E: ${file@Q}: Found trailing whitespace." >&2
 			# shellcheck disable=SC2001
 			sed 's/^/    /' <<<"${matches}"
-			((failures++))
+			((failures += 1))
 		fi
 	fi
 	if [[ -s "${file}" && -n "$(tail -c 1 "${file}")" ]]; then
@@ -85,7 +89,7 @@ for file in "${files[@]}"; do
 			echo "i: ${file@Q}: fixed missing EOF newline."
 		else
 			echo "W: ${file@Q}: found missing EOF newline." >&2
-			((failures++))
+			((failures += 1))
 		fi
 	fi
 done
@@ -95,10 +99,10 @@ if command -v shellcheck &>/dev/null; then
 		if ! shellcheck "${file}"; then
 			if ((STRICT)); then
 				echo "W: ${file@Q}: shellcheck:" >&2
-				((failures++))
+				((failures += 1))
 			else
 				echo "W: shellcheck findings in: ${file} (run hooks/lint.sh --strict to enforce)" >&2
-				((findings++))
+				((findings += 1))
 			fi
 		fi
 	done
@@ -108,11 +112,11 @@ fi
 
 if ((!${#files[@]})); then
 	echo 'i: No shellscripts to check.'
-elif ((findings > 0)); then
-	echo "W: ${#files[@]} file(s) checked, ${findings} advisory finding(s)." >&2
 elif ((failures > 0)); then
 	echo "E: ${failures} failure(s) found; aborting..." >&2
 	exit 2
+elif ((findings > 0)); then
+	echo "W: ${#files[@]} file(s) checked, ${findings} advisory finding(s)." >&2
 else
 	echo "i: ${#files[@]} file(s) checked, 0 advisories or critical errors."
 fi

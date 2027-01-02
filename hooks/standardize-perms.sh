@@ -32,19 +32,20 @@ done
 # Standardize File Permissions
 #
 files=()
-while read -r path; do
-	[[ "$(stat -c %a "${path}")" == 700 ]] || files+=("${path}")
+while IFS='' read -r -d '' path; do
+	[[ -L ${path} || -d ${path} ]] && continue
+	[[ "$(stat -c %a -- "${path}")" == 700 ]] || files+=("${path}")
 done < <(
 	if [[ "${MODE}" == staged ]]; then
-		git diff --name-only -z
+		git diff --name-only --cached -z --diff-filter=ACMRTUXB
 	else
 		git ls-files -z
 	fi
 )
 ((${#files[@]})) || exit 0
 if ((FIX)); then
-	xargs -L 250 -- chmod 700 <<<"${files[@]}"
+	chmod 700 -- "${files[@]}"
 else
 	printf '%s\0' "${files[@]}"
-	((STRICT)) || exit 2
+	if ((STRICT)); then exit 2; fi
 fi

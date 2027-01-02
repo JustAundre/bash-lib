@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 dirname() {
+	[[ ${1:-} != -- ]] || shift
+	(($#)) || return 1
 	local path="${1}"
 	while [[ ${path} == *'/' && ${path} != '/' ]]; do
 		path="${path%/}"
@@ -10,7 +12,10 @@ dirname() {
 	elif [[ -z ${dir} ]]; then
 		echo '/'
 	else
-		echo "${dir}"
+		while [[ ${dir} == */ && ${dir} != / ]]; do
+			dir="${dir%/}"
+		done
+		printf '%s\n' "${dir}"
 	fi
 }
 export -f dirname
